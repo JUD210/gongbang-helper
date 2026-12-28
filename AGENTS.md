@@ -1,4 +1,4 @@
-최종 수정: 2026-12-28 13:48 +09:00
+최종 수정: 2026-12-28 14:08 +09:00
 
 # 공부방송 도우미 작업 규칙
 
@@ -7,7 +7,7 @@
 | 알고 싶은 것 | 담당 문서 |
 | --- | --- |
 | 왜 만들고 무엇을 지키는지, v1에 무엇이 들어가는지 | [docs/planning.md](docs/planning.md) |
-| 화면마다 누구에게 무엇을 해 주어야 하는지, 화면에서 아직 정하지 않은 것 | [docs/pages.md](docs/pages.md) |
+| v1에서 화면마다 무엇이 달라지는지 | [docs/pages.md](docs/pages.md) |
 | 지금 공개된 화면, 구성, 저장 형식, 배포 방식 | [docs/current-state.md](docs/current-state.md) |
 | 이용자에게 보이는 소개와 연락처 | [README.md](README.md) |
 
