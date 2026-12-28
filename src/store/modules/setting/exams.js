@@ -1,3 +1,5 @@
+import Vue from "vue"
+
 export const namespaced = true
 
 const d = new Date()
@@ -39,7 +41,8 @@ export const mutations = {
     state.examsData.push({ examTitle: null, examDate: date })
   },
   UPDATE_EXAM(state, { index, attr, value }) {
-    state.examsData[index][attr] = value
+    // 제목을 비운 채 저장한 시험은 불러오면 examTitle이 없어, 그냥 넣으면 화면이 따라오지 않는다.
+    Vue.set(state.examsData[index], attr, value)
   },
   ORDER_EXAM(state, { cmd, currentIndex }) {
     var targetIndex = null
@@ -90,6 +93,9 @@ export const mutations = {
       state.__indexSelector += 1
     } else if (cmd === "reset") {
       state.__indexSelector = 0
+    } else {
+      // 고치는 시험을 미리보기에 바로 보인다.
+      state.__indexSelector = cmd
     }
   },
 }

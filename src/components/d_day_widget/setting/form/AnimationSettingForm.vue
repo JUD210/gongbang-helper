@@ -1,66 +1,62 @@
 <template>
-  <BaseBox :title="title">
-    <BaseToggleBox class="inputLinesContainer">
-      <div class="inputLine">
-        <label>애니메이션 종류</label>
-        <select
-          :value="animationType"
-          @change="updateAnimation($event, 'animationType')"
-        >
-          <option
-            v-for="(animationType, index) in __animationTypes"
-            :value="animationType"
-            :key="index"
-          >
-            {{ animationType }}
-          </option>
-        </select>
-      </div>
+  <div class="b-fields b-fields--one">
+    <label class="b-field">
+      <span>애니메이션 종류</span>
+      <select
+        :value="animationType"
+        @change="updateAnimation($event, 'animationType')"
+      >
+        <option v-for="type in __animationTypes" :value="type" :key="type">{{
+          label(type)
+        }}</option>
+      </select>
+    </label>
 
-      <div class="inputLine">
-        <label>날짜 전환 주기 (초)</label>
-        <input
-          type="number"
-          min="0.1"
-          step="0.1"
-          :value="Number(animationInterval)"
-          @change="updateAnimation($event, 'animationInterval')"
-          placeholder="날짜 전환 주기를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-  </BaseBox>
+    <label class="b-field">
+      <span>날짜 전환 주기 (초)</span>
+      <input
+        type="number"
+        min="0.1"
+        step="0.1"
+        :value="Number(animationInterval)"
+        @change="updateInterval"
+        placeholder="날짜 전환 주기를 입력해주세요."
+      />
+    </label>
+  </div>
 </template>
 
 <script>
-import { mapState, mapGetters } from "vuex"
+import label from "@/components/d_day_widget/setting/labels"
+
+import { mapState } from "vuex"
 
 export default {
   name: "AnimationSettingForm",
-  props: {
-    title: {
-      type: String,
-      default: "",
-    },
-  },
 
   methods: {
+    label,
+
     updateAnimation(event, attr) {
       this.$store.dispatch("animations/updateAnimation", {
         attr: attr,
         value: event.target.value,
       })
     },
+    // 빈칸이나 0이면 쉬지 않고 바뀌므로 앞의 값으로 되돌린다.
+    updateInterval(event) {
+      if (Number(event.target.value) >= 0.1) {
+        this.updateAnimation(event, "animationInterval")
+      } else {
+        event.target.value = Number(this.animationInterval)
+      }
+    },
   },
 
-  computed: {
-    ...mapState("animations", [
-      "animationType",
-      "animationDuration",
-      "animationInterval",
-      "__animationTypes",
-    ]),
-    ...mapGetters("animations", ["getAnimationAttr"]),
-  },
+  computed: mapState("animations", [
+    "animationType",
+    "animationInterval",
+    "__animationTypes",
+  ]),
 }
 </script>

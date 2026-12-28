@@ -1,422 +1,193 @@
 <template>
-  <BaseBox :title="title">
-    <BaseToggleBox
-      v-if="
-        isApplicable('font-family') ||
-          isApplicable('font-size') ||
-          isApplicable('font-weight') ||
-          isApplicable('text-align') ||
-          isApplicable('color') ||
-          isApplicable('opacityForText')
-      "
-      class="inputLinesContainer"
-      title="글자"
+  <div class="b-groups">
+    <div
+      v-for="group in groups"
+      :key="group.name"
+      class="b-group"
+      :class="{ 'b-group--half': group.isHalf }"
     >
-      <div v-if="isApplicable('font-family')" class="inputLine">
-        <label>글꼴</label>
-        <select
-          :value="getStyleAttr(styleFor, 'font-family')"
-          @change="updateStyle($event, 'font-family')"
-        >
-          <option
-            v-for="(fontFamily, index) in __fontFamilies"
-            :value="fontFamily"
-            :key="index"
-            >{{ fontFamily }}</option
+      <h3>{{ group.name }}</h3>
+
+      <div class="b-fields">
+        <label v-for="field in group.fields" :key="field.attr" class="b-field">
+          <span>{{ field.label }}</span>
+
+          <select
+            v-if="field.type === 'font'"
+            :value="getStyleAttr(styleFor, field.attr)"
+            @change="updateStyle($event, field.attr)"
           >
-        </select>
-      </div>
+            <option v-for="font in liveFonts" :value="font" :key="font">{{
+              font
+            }}</option>
+            <optgroup label="지금 받아지지 않는 글꼴">
+              <option v-for="font in lostFonts" :value="font" :key="font">{{
+                font
+              }}</option>
+            </optgroup>
+          </select>
 
-      <div v-if="isApplicable('font-size')" class="inputLine">
-        <label>글자 크기 (px)</label>
-        <input
-          type="number"
-          min="1"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'font-size')"
-          @change="updateStyle($event, 'font-size')"
-          placeholder="사이즈를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('font-weight')" class="inputLine">
-        <label>글자 두께</label>
-        <select
-          :value="getStyleAttr(styleFor, 'font-weight')"
-          @change="updateStyle($event, 'font-weight')"
-        >
-          <option
-            v-for="(fontWeight, index) in __fontWeights"
-            :value="fontWeight"
-            :key="index"
-            >{{ fontWeight }}</option
+          <select
+            v-else-if="field.type === 'select'"
+            :value="getStyleAttr(styleFor, field.attr)"
+            @change="updateStyle($event, field.attr)"
           >
-        </select>
-      </div>
+            <option
+              v-for="value in $store.state.styles[field.list]"
+              :value="value"
+              :key="value"
+              >{{ label(value) }}</option
+            >
+          </select>
 
-      <div v-if="isApplicable('text-align')" class="inputLine">
-        <label>글자 정렬</label>
-        <select
-          :value="getStyleAttr(styleFor, 'text-align')"
-          @change="updateStyle($event, 'text-align')"
+          <input
+            v-else-if="field.type === 'color'"
+            type="color"
+            :value="getStyleAttr(styleFor, field.attr)"
+            @input="updateStyle($event, field.attr)"
+          />
+
+          <input
+            v-else
+            type="number"
+            :min="field.min"
+            :max="field.max"
+            step="1"
+            :value="getStyleAttr(styleFor, field.attr)"
+            @input="updateNumber($event, field.attr)"
+            @blur="restoreNumber($event, field.attr)"
+          />
+        </label>
+
+        <p v-if="group.name === '글자' && isFontLost" class="b-hint">
+          {{ getStyleAttr(styleFor, "font-family") }} 글꼴은 지금 받아지지 않아
+          다른 글꼴로 보입니다. 바꾸지 않으면 그대로 저장됩니다.
+        </p>
+
+        <div
+          v-for="row in group.rows"
+          :key="row.fields[0].attr"
+          class="b-field b-field--row"
         >
-          <option
-            v-for="(textAlign, index) in __textAligns"
-            :value="textAlign"
-            :key="index"
-            >{{ textAlign }}</option
-          >
-        </select>
+          <span v-if="row.label">{{ row.label }}</span>
+          <div class="b-four">
+            <label v-for="field in row.fields" :key="field.attr"
+              >{{ field.label
+              }}<input
+                type="number"
+                min="0"
+                max="1000"
+                step="1"
+                :value="getStyleAttr(styleFor, field.attr)"
+                @input="updateNumber($event, field.attr)"
+                @blur="restoreNumber($event, field.attr)"
+            /></label>
+          </div>
+        </div>
       </div>
-
-      <div v-if="isApplicable('color')" class="inputLine">
-        <label>글자 색</label>
-        <input
-          type="color"
-          colorformat="rgba"
-          :value="getStyleAttr(styleFor, 'color')"
-          @change="updateStyle($event, 'color')"
-        />
-      </div>
-
-      <div v-if="isApplicable('opacityForText')" class="inputLine">
-        <label>글자 투명도 (%)</label>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          step="1"
-          :value="getStyleAttr(styleFor, 'opacityForText')"
-          @change="updateStyle($event, 'opacityForText')"
-          placeholder="투명도를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-
-    <BaseToggleBox
-      v-if="isApplicable('background-color') || isApplicable('opacityForBG')"
-      class="inputLinesContainer"
-      title="배경"
-    >
-      <div v-if="isApplicable('background-color')" class="inputLine">
-        <label>배경 색</label>
-        <input
-          type="color"
-          colorformat="rgba"
-          :value="getStyleAttr(styleFor, 'background-color')"
-          @change="updateStyle($event, 'background-color')"
-        />
-      </div>
-
-      <div v-if="isApplicable('opacityForBG')" class="inputLine">
-        <label>배경 투명도 (%)</label>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          step="1"
-          :value="getStyleAttr(styleFor, 'opacityForBG')"
-          @change="updateStyle($event, 'opacityForBG')"
-          placeholder="투명도를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-
-    <BaseToggleBox
-      v-if="
-        isApplicable('border-color') ||
-          isApplicable('opacityForBorder') ||
-          isApplicable('border-style') ||
-          isApplicable('border-left-width') ||
-          isApplicable('border-right-width') ||
-          isApplicable('border-top-width') ||
-          isApplicable('border-bottom-width') ||
-          isApplicable('border-top-left-radius') ||
-          isApplicable('border-top-right-radius') ||
-          isApplicable('border-bottom-left-radius') ||
-          isApplicable('border-bottom-right-radius')
-      "
-      class="inputLinesContainer"
-      title="테두리"
-    >
-      <div v-if="isApplicable('border-color')" class="inputLine">
-        <label>테두리 색</label>
-        <input
-          type="color"
-          colorformat="rgba"
-          :value="getStyleAttr(styleFor, 'border-color')"
-          @change="updateStyle($event, 'border-color')"
-        />
-      </div>
-
-      <div v-if="isApplicable('opacityForBorder')" class="inputLine">
-        <label>테두리 투명도 (%)</label>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          step="1"
-          :value="getStyleAttr(styleFor, 'opacityForBorder')"
-          @change="updateStyle($event, 'opacityForBorder')"
-          placeholder="투명도를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('border-style')" class="inputLine">
-        <label>테두리 종류</label>
-        <select
-          :value="getStyleAttr(styleFor, 'border-style')"
-          @change="updateStyle($event, 'border-style')"
-        >
-          <option
-            v-for="(borderStyle, index) in __borderStyles"
-            :value="borderStyle"
-            :key="index"
-            >{{ borderStyle }}</option
-          >
-        </select>
-      </div>
-
-      <div v-if="isApplicable('border-left-width')" class="inputLine">
-        <label>테두리 폭 ← (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-left-width')"
-          @change="updateStyle($event, 'border-left-width')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-right-width')" class="inputLine">
-        <label>테두리 폭 → (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-right-width')"
-          @change="updateStyle($event, 'border-right-width')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-top-width')" class="inputLine">
-        <label>테두리 폭 ↑ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-top-width')"
-          @change="updateStyle($event, 'border-top-width')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-bottom-width')" class="inputLine">
-        <label>테두리 폭 ↓ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-bottom-width')"
-          @change="updateStyle($event, 'border-bottom-width')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('border-top-left-radius')" class="inputLine">
-        <label>테두리 다듬기 ↖ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-top-left-radius')"
-          @change="updateStyle($event, 'border-top-left-radius')"
-          placeholder="값을 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-top-right-radius')" class="inputLine">
-        <label>테두리 다듬기 ↗ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-top-right-radius')"
-          @change="updateStyle($event, 'border-top-right-radius')"
-          placeholder="값을 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-bottom-left-radius')" class="inputLine">
-        <label>테두리 다듬기 ↙ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-bottom-left-radius')"
-          @change="updateStyle($event, 'border-bottom-left-radius')"
-          placeholder="값을 입력해주세요."
-        />
-      </div>
-      <div v-if="isApplicable('border-bottom-right-radius')" class="inputLine">
-        <label>테두리 다듬기 ↘ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'border-bottom-right-radius')"
-          @change="updateStyle($event, 'border-bottom-right-radius')"
-          placeholder="값을 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-
-    <BaseToggleBox
-      v-if="isApplicable('width') || isApplicable('height')"
-      class="inputLinesContainer"
-      title="크기"
-    >
-      <div v-if="isApplicable('width')" class="inputLine">
-        <label>가로 길이 (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="2000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'width')"
-          @change="updateStyle($event, 'width')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('height')" class="inputLine">
-        <label>세로 길이 (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="2000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'height')"
-          @change="updateStyle($event, 'height')"
-          placeholder="길이를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-
-    <BaseToggleBox
-      v-if="isApplicable('left') || isApplicable('bottom')"
-      class="inputLinesContainer"
-      title="위치"
-    >
-      <div v-if="isApplicable('left')" class="inputLine">
-        <label>수평 위치 (px)</label>
-        <input
-          type="number"
-          min="-2000"
-          max="2000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'left')"
-          @change="updateStyle($event, 'left')"
-          placeholder="위치를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('bottom')" class="inputLine">
-        <label>수직 위치 (px)</label>
-        <input
-          type="number"
-          min="-2000"
-          max="2000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'bottom')"
-          @change="updateStyle($event, 'bottom')"
-          placeholder="위치를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-
-    <BaseToggleBox
-      v-if="
-        isApplicable('padding-left') ||
-          isApplicable('padding-right') ||
-          isApplicable('padding-bottom') ||
-          isApplicable('padding-top')
-      "
-      class="inputLinesContainer"
-      title="간격"
-    >
-      <div v-if="isApplicable('padding-left')" class="inputLine">
-        <label>간격 ← (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'padding-left')"
-          @change="updateStyle($event, 'padding-left')"
-          placeholder="사이즈를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('padding-right')" class="inputLine">
-        <label>간격 → (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'padding-right')"
-          @change="updateStyle($event, 'padding-right')"
-          placeholder="사이즈를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('padding-bottom')" class="inputLine">
-        <label>간격 ↑ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'padding-bottom')"
-          @change="updateStyle($event, 'padding-bottom')"
-          placeholder="사이즈를 입력해주세요."
-        />
-      </div>
-
-      <div v-if="isApplicable('padding-top')" class="inputLine">
-        <label>간격 ↓ (px)</label>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          step="1"
-          :value="getStyleAttr(styleFor, 'padding-top')"
-          @change="updateStyle($event, 'padding-top')"
-          placeholder="사이즈를 입력해주세요."
-        />
-      </div>
-    </BaseToggleBox>
-  </BaseBox>
+    </div>
+  </div>
 </template>
 
 <script>
 import { hexToRgba } from "hex-and-rgba"
+import label from "@/components/d_day_widget/setting/labels"
+
 import { mapState, mapGetters } from "vuex"
+
+// 2026-12-28에 글꼴 파일의 주소가 모두 404였다. 저장된 위젯이 쓰고 있어도 값은 바꾸지 않는다.
+const LOST_FONTS = [
+  "Jeju Gothic",
+  "Jeju Hallasan",
+  "Jeju Myeongjo",
+  "Hanna",
+  "KoPub Batang",
+]
+
+const number = (attr, label, min, max) => ({ attr, label, min, max })
+const select = (attr, label, list) => ({ attr, label, list, type: "select" })
+const color = (attr, label) => ({ attr, label, type: "color" })
+
+const GROUPS = [
+  {
+    name: "글자",
+    fields: [
+      { attr: "font-family", label: "글꼴", type: "font" },
+      number("font-size", "글자 크기 (px)", 1, 1000),
+      select("font-weight", "글자 두께", "__fontWeights"),
+      select("text-align", "글자 정렬", "__textAligns"),
+      color("color", "글자 색"),
+      number("opacityForText", "글자 투명도 (%)", 0, 100),
+    ],
+  },
+  {
+    name: "배경",
+    fields: [
+      color("background-color", "배경 색"),
+      number("opacityForBG", "배경 투명도 (%)", 0, 100),
+    ],
+  },
+  {
+    name: "크기",
+    fields: [
+      number("width", "가로 길이 (px)", 0, 2000),
+      number("height", "세로 길이 (px)", 0, 2000),
+    ],
+  },
+  {
+    name: "위치",
+    fields: [
+      number("left", "수평 위치 (px)", -2000, 2000),
+      number("bottom", "수직 위치 (px)", -2000, 2000),
+    ],
+  },
+  {
+    name: "테두리",
+    fields: [
+      color("border-color", "테두리 색"),
+      number("opacityForBorder", "테두리 투명도 (%)", 0, 100),
+      select("border-style", "테두리 종류", "__borderStyles"),
+    ],
+    rows: [
+      {
+        label: "테두리 폭 (px)",
+        fields: [
+          { attr: "border-left-width", label: "←" },
+          { attr: "border-right-width", label: "→" },
+          { attr: "border-top-width", label: "↑" },
+          { attr: "border-bottom-width", label: "↓" },
+        ],
+      },
+      {
+        label: "테두리 다듬기 (px)",
+        fields: [
+          { attr: "border-top-left-radius", label: "↖" },
+          { attr: "border-top-right-radius", label: "↗" },
+          { attr: "border-bottom-left-radius", label: "↙" },
+          { attr: "border-bottom-right-radius", label: "↘" },
+        ],
+      },
+    ],
+  },
+  {
+    name: "간격 (px)",
+    fields: [],
+    rows: [
+      {
+        fields: [
+          { attr: "padding-left", label: "←" },
+          { attr: "padding-right", label: "→" },
+          { attr: "padding-bottom", label: "↑" },
+          { attr: "padding-top", label: "↓" },
+        ],
+      },
+    ],
+  },
+]
 
 export default {
   name: "StyleSettingForm",
   props: {
-    title: {
-      type: String,
-      default: "",
-    },
     styleFor: {
       type: String,
       default: "",
@@ -424,12 +195,20 @@ export default {
   },
 
   methods: {
+    label,
+
     isApplicable(attr) {
-      // console.log(
-      //   `${attr} in ${this.styleFor} : ${attr in
-      //     this.$store.state.styles[this.styleFor]}`,
-      // )
       return attr in this.$store.state.styles[this.styleFor]
+    },
+
+    // 숫자를 고쳐 쓰는 동안 칸이 비면 앞의 값을 그대로 둔다.
+    updateNumber(event, attr) {
+      if (event.target.value !== "") this.updateStyle(event, attr)
+    },
+    restoreNumber(event, attr) {
+      if (event.target.value === "") {
+        event.target.value = this.getStyleAttr(this.styleFor, attr)
+      }
     },
 
     updateStyle(event, attr) {
@@ -565,13 +344,40 @@ export default {
     },
   },
   computed: {
-    ...mapState("styles", [
-      "__fontFamilies",
-      "__fontWeights",
-      "__textAligns",
-      "__borderStyles",
-    ]),
+    ...mapState("styles", ["__fontFamilies"]),
     ...mapGetters("styles", ["getStyleAttr"]),
+
+    // 고른 부분에 있는 설정만 남긴다. 두 칸짜리 묶음 둘은 한 줄에 나란히 둔다.
+    groups() {
+      const isPairWithSize = this.isApplicable("width")
+      const isPairWithBG = this.isApplicable("background-color")
+      const applicable = fields =>
+        fields.filter(field => this.isApplicable(field.attr))
+
+      return GROUPS.map(group => ({
+        name: group.name,
+        fields: applicable(group.fields),
+        rows: (group.rows || [])
+          .map(row => ({ ...row, fields: applicable(row.fields) }))
+          .filter(row => row.fields.length),
+        isHalf:
+          group.name === "크기" ||
+          (group.name === "배경" && !isPairWithSize) ||
+          (group.name === "위치" && isPairWithBG),
+      })).filter(group => group.fields.length || group.rows.length)
+    },
+
+    liveFonts() {
+      return this.__fontFamilies.filter(font => !LOST_FONTS.includes(font))
+    },
+    lostFonts() {
+      return this.__fontFamilies.filter(font => LOST_FONTS.includes(font))
+    },
+    isFontLost() {
+      return LOST_FONTS.includes(
+        this.getStyleAttr(this.styleFor, "font-family"),
+      )
+    },
   },
 }
 </script>

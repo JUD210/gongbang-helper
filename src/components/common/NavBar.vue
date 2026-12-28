@@ -1,37 +1,26 @@
 <template>
-  <div class="nav-bar">
-    <h1 class="nav-bar__title">
-      공부방송 도우미
-      <span style="font-size:20px;">v0.32</span>
-      <div style="font-size:20px;">Made by 잉혁킹</div>
-    </h1>
+  <header class="b-top">
+    <div class="b-wrap b-top__row">
+      <h1 class="b-top__name">
+        공부방송 도우미 <small>v1.0 · Made by 잉혁킹</small>
+      </h1>
 
-    <nav class="nav-bar__links" @click="gotoPage(0, 0)">
-      <router-link class="activated" :to="{ name: 'd-day-widget-generator' }"
-        >D-day 위젯</router-link
-      >
-      <!-- <a onclick="alert('제작중입니다.')">(제작중) 뽀모도로 타이머</a> -->
-    </nav>
-
-    <Breadcrumbs :forWhat="'D-Day Widget'"></Breadcrumbs>
-  </div>
+      <!-- 주소의 #은 화면을 고르는 데 쓰므로, 같은 화면 안의 이동은 스크롤로 한다. -->
+      <nav class="b-top__nav">
+        <a href="#/" @click.prevent="scrollTo('about')">소개글</a>
+        <a href="#/" @click.prevent="scrollTo('howto')">사용법</a>
+        <a href="#/" @click.prevent="scrollTo('maker')">만든 사람 / 연락처</a>
+      </nav>
+    </div>
+  </header>
 </template>
 
 <script>
-import "@/assets/css/common/NavBar.css"
-
-import Breadcrumbs from "@/components/common/Breadcrumbs.vue"
-
 export default {
   name: "NavBar",
-  components: {
-    Breadcrumbs,
-  },
   methods: {
-    gotoPage(mainPage, subPage) {
-      console.log(mainPage, subPage)
-      let target = [mainPage, subPage]
-      this.$store.dispatch("pageData/gotoPage", target)
+    scrollTo(id) {
+      document.getElementById(id).scrollIntoView()
     },
   },
 }

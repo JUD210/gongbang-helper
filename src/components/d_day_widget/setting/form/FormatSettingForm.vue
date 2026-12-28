@@ -1,52 +1,44 @@
 <template>
-  <BaseBox :title="title">
-    <BaseToggleBox class="inputLinesContainer">
-      <div class="inputLine">
-        <label>D-day 형식</label>
-        <select
-          :value="formatDDay"
-          @change="updateFormat($event, 'formatDDay')"
+  <div class="b-fields b-fields--one">
+    <label class="b-field">
+      <span>D-day 형식</span>
+      <select :value="formatDDay" @change="updateFormat($event, 'formatDDay')">
+        <option
+          v-for="(format, index) in __formatDDays"
+          :value="format"
+          :key="index"
+          >{{ format }}</option
         >
-          <option
-            v-for="(format, index) in __formatDDays"
-            :value="format"
-            :key="index"
-            >{{ format }}</option
-          >
-        </select>
-      </div>
+      </select>
+    </label>
 
-      <div class="inputLine">
-        <label>날짜 형식</label>
-        <select
-          :value="formatDate"
-          @change="updateFormat($event, 'formatDate')"
+    <label class="b-field">
+      <span>날짜 형식</span>
+      <select :value="formatDate" @change="updateFormat($event, 'formatDate')">
+        <option
+          v-for="(format, index) in __formatDates"
+          :value="format"
+          :key="index"
+          >{{ format }}</option
         >
-          <option
-            v-for="(format, index) in __formatDates"
-            :value="format"
-            :key="index"
-            >{{ format }}</option
-          >
-        </select>
-      </div>
+      </select>
+    </label>
 
-      <div class="inputLine">
-        <label>타이머 글자 형식</label>
-        <select
-          :value="formatTimerString"
-          @change="updateFormat($event, 'formatTimerString')"
+    <label class="b-field">
+      <span>타이머 글자 형식</span>
+      <select
+        :value="formatTimerString"
+        @change="updateFormat($event, 'formatTimerString')"
+      >
+        <option
+          v-for="(format, index) in __formatTimerStrings"
+          :value="format"
+          :key="index"
+          >{{ format }}</option
         >
-          <option
-            v-for="(format, index) in __formatTimerStrings"
-            :value="format"
-            :key="index"
-            >{{ format }}</option
-          >
-        </select>
-      </div>
-    </BaseToggleBox>
-  </BaseBox>
+      </select>
+    </label>
+  </div>
 </template>
 
 <script>
@@ -54,13 +46,6 @@ import { mapState } from "vuex"
 
 export default {
   name: "FormatSettingForm",
-  props: {
-    title: {
-      type: String,
-      default: "",
-    },
-  },
-
   methods: {
     updateFormat(event, attr) {
       this.$store.dispatch("formats/updateFormat", {
@@ -81,5 +66,3 @@ export default {
   ]),
 }
 </script>
-
-<style scoped></style>

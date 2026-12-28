@@ -1,62 +1,68 @@
 <template>
-  <div class="unique-id-controller">
-    <div
-      class="temp-before-modalization
-    "
-      v-if="this.getCurrentPage.split('-')[0] === 'Intro'"
-    >
+  <div class="b-key" :class="{ 'is-open': isOpen }">
+    <button class="b-btn b-key__fold" @click="isOpen = !isOpen">
+      저장한 위젯 고치기 {{ isOpen ? "▲" : "▼" }}
+    </button>
+
+    <div class="b-key__head">
+      <b>저장한 위젯 고치기</b>
+      <button
+        class="b-text-btn"
+        :disabled="working !== null"
+        @click="UPDATE_NOTICE({ name: 'new', key: uniqueId })"
+      >
+        새로운 위젯 생성
+      </button>
+    </div>
+
+    <div class="b-key__row">
       <label for="unique-id-input">키 값</label>
-      <br />
       <input
         id="unique-id-input"
-        class="unique-id-input"
         type="text"
+        autocapitalize="none"
+        autocomplete="off"
+        spellcheck="false"
         :value="uniqueId"
         :disabled="working !== null"
         @change="updateUniqueId"
       />
-      <br />
+      <CopyButton label="키 값 복사" :text="uniqueId"></CopyButton>
       <button
-        class="create-unique-id-btn"
+        class="b-btn"
         :disabled="working !== null"
-        @click="createUniqueId"
+        @click="reloadWithLoading()"
       >
-        클릭 시 새로운 위젯 생성<br />
+        {{ working === "load" ? "불러오는 중" : "불러오기" }}
       </button>
     </div>
 
-    <!-- //@T Change to MODAL! -->
-    <button
-      class="load-btn"
-      :disabled="working !== null"
-      @click="reloadWithLoading()"
-    >
-      {{ working === "load" ? "불러오는 중" : "불러오기" }}
-    </button>
-
-    <button
-      class="save-btn"
-      :disabled="working !== null"
-      @click="saveAndCopyUrl()"
-    >
-      {{ working === "save" ? "저장 중" : "저장" }}
-    </button>
-
-    <NoticeBox @copy="copyAgain()"></NoticeBox>
+    <NoticeBox
+      @create="createUniqueId()"
+      @load="reloadWithLoading()"
+      @save="saveAndCopyUrl()"
+    ></NoticeBox>
   </div>
 </template>
 
 <script>
-import "@/assets/css/d_day_widget/UniqueIdController.css"
-
+import CopyButton from "@/components/common/CopyButton.vue"
 import NoticeBox from "@/components/common/NoticeBox.vue"
+import copyText from "@/components/common/copyText"
 
-import { mapState, mapGetters, mapActions, mapMutations } from "vuex"
+import { mapState, mapActions, mapMutations } from "vuex"
 
 export default {
   name: "UniqueIdController",
   components: {
+    CopyButton,
     NoticeBox,
+  },
+  data() {
+    return {
+      // 휴대전화에서만 접혀 있다.
+      isOpen: false,
+    }
   },
   methods: {
     ...mapActions(["saveWidgetData", "loadWidgetData"]),
@@ -83,6 +89,7 @@ export default {
       this.$store.dispatch("uniqueId/updateUniqueId", event.target.value)
     },
 
+    // 저장 버튼은 미리보기 옆(DDayWidgetGenerator.vue)에 있다.
     saveAndCopyUrl() {
       this.UPDATE_NOTICE(null)
 
@@ -92,28 +99,18 @@ export default {
         if (result === "saved") {
           localStorage.removeItem("newUniqueId")
           notice.key = this.uniqueId
-          notice.isCopied = this.copyText()
+          notice.url = `https://jud210.github.io/gongbang-helper/#/ddw/${
+            this.uniqueId
+          }`
+          notice.isCopied = copyText(notice.url)
         }
         this.UPDATE_NOTICE(notice)
       })
-    },
-    copyAgain() {
-      this.UPDATE_NOTICE({
-        ...this.$store.state.notice,
-        isCopied: this.copyText(),
-      })
-    },
-    // 복사됐는지를 돌려준다. 저장을 기다린 뒤의 복사는 브라우저가 막을 수 있다.
-    copyText() {
-      var copyText = document.querySelector("#copy_url")
-      copyText.select()
-      return document.execCommand("copy")
     },
   },
   computed: {
     ...mapState(["working"]),
     ...mapState("uniqueId", ["uniqueId"]),
-    ...mapGetters("pageData", ["getCurrentPage"]),
   },
   created() {
     this.$store.dispatch("uniqueId/createUniqueId")

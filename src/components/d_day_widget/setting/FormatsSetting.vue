@@ -1,10 +1,7 @@
 <template>
-  <BaseBoxContainer
+  <FormatSettingForm
     v-if="getCurrentPage.split('-')[0] === 'Formats'"
-    title="글자 형식"
-  >
-    <FormatSettingForm title="형식"></FormatSettingForm>
-  </BaseBoxContainer>
+  ></FormatSettingForm>
 </template>
 
 <script>

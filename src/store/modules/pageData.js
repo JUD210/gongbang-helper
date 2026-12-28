@@ -2,7 +2,6 @@ export const namespaced = "true"
 
 export const state = {
   pageList: [
-    ["Intro-Introduction"],
     ["Exams-Exams"],
     [
       "Styles-DDayPart",
@@ -49,15 +48,12 @@ export const mutations = {
       }
     }
 
-    window.scrollTo(0, 0)
     // console.log(state.currentMainPage, state.currentSubPage)
   },
 
   GOTO_PAGE(state, target) {
     state.currentMainPage = target[0]
     state.currentSubPage = target[1]
-
-    window.scrollTo(0, 0)
 
     // console.log(state.currentMainPage, state.currentSubPage)
   },

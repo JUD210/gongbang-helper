@@ -1,29 +1,28 @@
 <template>
-  <BaseBoxContainer v-if="getCurrentPage.split('-')[0] === 'Intro'">
-    <AboutDDayWidget></AboutDDayWidget>
-    <br />
-    <MainFeatures></MainFeatures>
-    <br />
-    <HowToUse></HowToUse>
-    <br />
-  </BaseBoxContainer>
+  <section class="b-intro">
+    <div class="b-wrap">
+      <AboutDDayWidget></AboutDDayWidget>
+      <div class="b-two">
+        <Maker></Maker>
+        <MainFeatures></MainFeatures>
+      </div>
+      <HowToUse></HowToUse>
+    </div>
+  </section>
 </template>
 
 <script>
 import AboutDDayWidget from "@/components/d_day_widget/intro/part/AboutDDayWidget.vue"
+import Maker from "@/components/d_day_widget/intro/part/Maker.vue"
 import MainFeatures from "@/components/d_day_widget/intro/part/MainFeatures.vue"
 import HowToUse from "@/components/d_day_widget/intro/part/HowToUse.vue"
-
-import { mapGetters } from "vuex"
 
 export default {
   components: {
     AboutDDayWidget,
-    HowToUse,
+    Maker,
     MainFeatures,
-  },
-  computed: {
-    ...mapGetters("pageData", ["getCurrentPage"]),
+    HowToUse,
   },
 }
 </script>

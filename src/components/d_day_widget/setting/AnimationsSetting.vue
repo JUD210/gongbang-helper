@@ -1,10 +1,7 @@
 <template>
-  <BaseBoxContainer
+  <AnimationSettingForm
     v-if="getCurrentPage.split('-')[0] === 'Animations'"
-    title="애니메이션"
-  >
-    <AnimationSettingForm title="날짜 전환"></AnimationSettingForm>
-  </BaseBoxContainer>
+  ></AnimationSettingForm>
 </template>
 
 <script>
