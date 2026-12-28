@@ -931,3 +931,10 @@
     gap: 8px 14px;
   }
 }
+/* 날짜의 연도 끝자리가 달력 그림에 가리지 않게 한다. */
+@media (max-width: 374px) {
+  .b-exam {
+    grid-template-columns: 24px minmax(0, 1fr) 40px 40px 52px;
+    column-gap: 6px;
+  }
+}
