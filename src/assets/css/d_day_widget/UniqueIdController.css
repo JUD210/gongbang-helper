@@ -44,6 +44,10 @@
   }
 }
 
+.save-btn:disabled, .load-btn:disabled {
+  font-size: 20px;
+}
+
 /* TO MODAL! */
 
 .create-unique-id-btn {

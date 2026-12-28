@@ -22,6 +22,8 @@ export const mutations = {
 
         state.uniqueId = uniqueId
         localStorage["uniqueId"] = uniqueId
+        // 아직 저장한 적 없는 키 값. 처음 온 사람에게 불러오기 오류를 보이지 않게 한다.
+        localStorage["newUniqueId"] = uniqueId
 
         location.reload()
       } else {

@@ -1,10 +1,15 @@
-# (In Development...)
+# 공부방송 도우미
 
-[공부방송 도우미](https://jud210.github.io/gongbang-helper/#/)
+캠스터디나 공부방송 화면에 띄우는 D-day 위젯입니다.
+
+[공부방송 도우미 열기](https://jud210.github.io/gongbang-helper/#/)
+
+[사용법 영상 보기 (약 6분, 2019년)](https://www.youtube.com/watch?v=zoktT8kOy_A)
 
 문의 및 건의사항 있으시면 아래로 연락해주세요!
 
 If you have any feedback, contact me below!
 
-- [[📺] youtube](https://www.youtube.com/channel/UCYPWzViA-uq9sBop7ssYaEg?sub_confirmation=1) : 월\~토 | 07:00\~23:10 | 개발/공부 VLOG
-- [📠] Hyeogikarp@gmail.com
+- [📧] hyeogikarp@gmail.com
+
+만든 사람: 잉혁킹 ([이루리](https://iruri.today) / [YouTube](https://www.youtube.com/@ihk_rpg))

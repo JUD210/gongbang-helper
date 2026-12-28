@@ -1,0 +1,124 @@
+<template>
+  <div v-if="notice" class="notice-box">
+    <template v-if="notice.name === 'saved'">
+      <h2>저장했습니다</h2>
+
+      <p v-if="notice.isCopied">
+        위젯 주소를 복사했습니다. 방송 프로그램의 URL 칸에 붙여 넣으세요.
+      </p>
+      <template v-else>
+        <p>
+          위젯 주소는 저절로 복사되지 않았습니다. "주소 복사"를 누르거나 아래
+          주소를 직접 복사해 주세요.
+        </p>
+        <p class="notice-box__url">{{ url }}</p>
+        <button @click="$emit('copy')">주소 복사</button>
+      </template>
+
+      <p>
+        키 값: <b>{{ notice.key }}</b>
+        <br />
+        키 값을 공유하지 마세요. 저장된 내용이 손상될 수도 있습니다.
+      </p>
+    </template>
+
+    <template v-else>
+      <h2>{{ text.title }}</h2>
+
+      <p v-if="notice.action === 'autoLoad'">
+        마지막에 쓰던 위젯을 불러오지 못했습니다. 지금 보이는 것은 그 위젯이
+        아닙니다.
+      </p>
+      <p>{{ text.what }}</p>
+      <p v-if="notice.action === 'save'">
+        {{ text.isAboutSaving ? "" : "저장하지 않았고, " }}주소도 복사하지
+        않았습니다.
+      </p>
+      <p>
+        <b>{{ text.todo }}</b>
+      </p>
+      <p>
+        연락처:
+        <a href="mailto:hyeogikarp@gmail.com">hyeogikarp@gmail.com</a>
+      </p>
+    </template>
+
+    <button @click="UPDATE_NOTICE(null)">닫기</button>
+  </div>
+</template>
+
+<script>
+import "@/assets/css/common/NoticeBox.css"
+
+import { mapState, mapMutations } from "vuex"
+
+// 이름은 store.js의 saveWidgetData와 loadWidgetData가 돌려주는 결과와 같다.
+const TEXTS = {
+  saveFailed: {
+    isAboutSaving: true,
+    title: "저장하지 못했습니다",
+    what: "고친 내용이 저장되지 않았습니다.",
+    todo:
+      '이 화면을 닫지 말고 "저장"을 다시 눌러 주세요. 계속 안 되면 아래로 연락해 주세요.',
+  },
+  offlineSave: {
+    isAboutSaving: true,
+    title: "저장됐는지 확인하지 못했습니다",
+    what: "인터넷 연결이 끊겨 저장이 끝났는지 알 수 없습니다.",
+    todo:
+      '이 화면을 닫지 말고, 인터넷 연결을 확인한 뒤 "저장"을 다시 눌러 주세요.',
+  },
+  offlineLoad: {
+    title: "불러왔는지 확인하지 못했습니다",
+    what: "인터넷 연결이 끊겨 저장된 내용을 받지 못했습니다.",
+    todo: '인터넷 연결을 확인한 뒤 "불러오기"를 다시 눌러 주세요.',
+  },
+  notLoaded: {
+    isAboutSaving: true,
+    title: "저장하지 않았습니다",
+    what:
+      "이 키 값에는 이미 저장된 위젯이 있어, 덮어쓰지 않으려고 저장하지 않았습니다.",
+    todo:
+      '"불러오기"로 저장된 내용을 먼저 불러온 뒤 고쳐서 저장해 주세요. 불러오면 지금 화면의 내용은 저장된 내용으로 바뀝니다.',
+  },
+  invalidKey: {
+    title: "쓸 수 없는 키 값입니다",
+    what:
+      "키 값에 쓸 수 없는 글자나 띄어쓰기가 있습니다. 영어 소문자와 숫자만 쓸 수 있습니다.",
+    todo: "키 값을 다시 복사해 넣어 주세요.",
+  },
+  noWidget: {
+    title: "저장된 위젯이 없습니다",
+    what: "이 키 값으로 저장된 위젯이 없습니다.",
+    todo:
+      '키 값이 맞는지 확인해 주세요. 새 위젯을 만들려면 소개글 맨 아래의 "클릭 시 새로운 위젯 생성"을 눌러 주세요. 누르면 지금 화면의 내용은 사라집니다.',
+  },
+  refused: {
+    title: "불러오기가 막혔습니다",
+    what: "키 값이 틀린 것이 아니라 서비스에서 막혔습니다.",
+    todo: "아래로 연락해 주세요.",
+  },
+  damaged: {
+    title: "위젯의 내용을 읽지 못했습니다",
+    what: "저장된 위젯은 있지만 내용을 읽지 못했습니다.",
+    todo: "이 키 값으로 저장하지 말고 아래로 연락해 주세요.",
+  },
+}
+
+export default {
+  name: "NoticeBox",
+  methods: {
+    ...mapMutations(["UPDATE_NOTICE"]),
+  },
+  computed: {
+    ...mapState(["notice"]),
+
+    text() {
+      return TEXTS[this.notice.name]
+    },
+    url() {
+      return `https://jud210.github.io/gongbang-helper/#/ddw/${this.notice.key}`
+    },
+  },
+}
+</script>

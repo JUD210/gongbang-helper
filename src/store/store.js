@@ -26,6 +26,64 @@ var database = firebase.database()
 // 저장된 내용을 불러온 키. 불러오지 않은 위젯을 기본값으로 덮어쓰지 않게 한다.
 var loadedKey = null
 
+// 끊긴 동안 Firebase는 실패를 알리지 않고 계속 기다린다. 이 시간이 지나면 확인하지 못했다고 알린다.
+const WAIT_LIMIT = 15000
+
+function withTimeLimit(promise) {
+  return Promise.race([
+    promise,
+    new Promise((resolve, reject) => {
+      setTimeout(() => reject({ code: "TIME_LIMIT" }), WAIT_LIMIT)
+    }),
+  ])
+}
+
+const isKeyValid = key => /^([a-z0-9]+)$/.test(key)
+
+// 2019년 초에 저장된 위젯은 시험이 examsData가 아니라 exams에 들어 있다.
+function readExams(exams) {
+  if (!exams || exams.examsData || !exams.exams) return exams || {}
+  return { examsData: exams.exams }
+}
+
+function isReadable(saved) {
+  return (
+    saved.onOffSwitches != null &&
+    saved.formats != null &&
+    saved.animations != null &&
+    saved.styles != null &&
+    Object.keys(styles.state)
+      .filter(target => target.slice(0, 2) !== "__")
+      .every(target => saved.styles[target] != null) &&
+    (saved.exams == null || readExams(saved.exams).examsData != null)
+  )
+}
+
+// 크기 칸이 비었거나 잘못된 값이면 브라우저가 그 값을 무시하고 기본값으로 그린다.
+const defaultStyles = JSON.parse(JSON.stringify(styles.state))
+
+function getBox(state, target, top) {
+  const style = state.styles[target]
+  const px = attr => {
+    const value = parseFloat(style[attr])
+    const isUsable = value >= 0 || (value < 0 && /^(left|bottom)$/.test(attr))
+    return isUsable ? value : parseFloat(defaultStyles[target][attr])
+  }
+  const border = side =>
+    style["border-style"] === "none" ? 0 : px(`border-${side}-width`)
+
+  const width = px("width") + border("left") + border("right")
+  const height = px("height") + border("top") + border("bottom")
+
+  return {
+    height,
+    left: px("left"),
+    right: px("left") + width,
+    top: top - px("bottom"),
+    bottom: top - px("bottom") + height,
+  }
+}
+
 export default new Vuex.Store({
   modules: {
     uniqueId,
@@ -38,80 +96,112 @@ export default new Vuex.Store({
     animations,
   },
 
-  actions: {
-    saveWidgetData({ state, getters }) {
-      const key = state.uniqueId.uniqueId
-      const ref = database.ref(`${key}/d_day_widget`)
+  state: {
+    // 저장하거나 불러오는 중이면 "save" 또는 "load"
+    working: null,
+    // NoticeBox.vue가 보여 줄 안내의 이름
+    notice: null,
+  },
 
-      ref
-        .once("value")
+  mutations: {
+    UPDATE_WORKING(state, working) {
+      state.working = working
+    },
+    UPDATE_NOTICE(state, notice) {
+      state.notice = notice
+    },
+  },
+
+  actions: {
+    // 결과의 이름으로 끝난다. "saved"일 때만 저장이 끝난 것이다.
+    saveWidgetData({ state, getters, commit }) {
+      const key = state.uniqueId.uniqueId
+      if (!isKeyValid(key)) return Promise.resolve("invalidKey")
+
+      const ref = database.ref(`${key}/d_day_widget`)
+      let isNew = false
+
+      commit("UPDATE_WORKING", "save")
+
+      return withTimeLimit(ref.once("value"))
         .then(snapshot => {
-          if (snapshot.val() !== null && loadedKey !== key) {
-            alert(`저장하지 않았습니다.
-이 키에는 이미 저장된 위젯이 있습니다.
-불러오기 버튼으로 저장된 내용을 먼저 불러온 뒤 고쳐 주세요.`)
-            return
+          const saved = snapshot.val()
+          isNew = saved === null
+
+          if (saved !== null && loadedKey !== key) {
+            return isReadable(saved) ? "notLoaded" : "damaged"
           }
 
           // DB 규칙은 saveVersion이 없는 옛 화면의 저장을 거절한다.
-          return ref.set({ ...getters.getWidgetData, saveVersion: 2 }).then(() => {
-            loadedKey = key
-            alert(`URL복사 및 데이터 저장 완료!
-Ctrl+V 로 웹 소스 URL에 붙여넣으시면 됩니다. 😃👍
--------------------------------------
-⚠️주의⚠️
-생성된 키 값을 공유하지 마세요! 
-저장된 데이터가 손상될 수도 있습니다!
--------------------------------------
-키 값: ${key}`)
+          const writing = ref.set({ ...getters.getWidgetData, saveVersion: 2 })
+
+          // 확인이 늦어진 저장도 이 화면의 것이므로, 다시 저장할 때 막히지 않게 한다.
+          const previousKey = loadedKey
+          loadedKey = key
+          writing.catch(() => {
+            if (loadedKey === key) loadedKey = previousKey
           })
+
+          return withTimeLimit(writing).then(() => "saved")
         })
         .catch(error => {
-          alert(`오류 발생! 스크린샷과 함께 연락처로 문의해주세요. 
-          store -> ${error}`)
-
           console.log(`store/saveWidgetData [ERROR]
-          ${error}`)
+          ${error.code} ${error}`)
+
+          if (error.code === "TIME_LIMIT") return "offlineSave"
+          // 새 위젯은 자동으로 만든 20자 키 값으로만 저장된다.
+          return isNew && key.length !== 20 ? "noWidget" : "saveFailed"
+        })
+        .then(result => {
+          commit("UPDATE_WORKING", null)
+          return result
         })
     },
-    loadWidgetData({ state, dispatch }) {
-      if (!/^([a-z0-9]+)$/.test(state.uniqueId.uniqueId)) {
-        alert(
-          "유효한 키 값이 아닙니다! 키 값을 잘못 붙여넣었는지 확인해주세요. (띄어쓰기 등)",
-        )
-        return "error"
-      }
-
+    // 결과의 이름으로 끝난다. "loaded"가 아니면 화면의 내용은 바뀌지 않는다.
+    // 방송 화면(isBroadcast)은 연결될 때까지 기다린다. 손상된 위젯도 시험을 읽을 수 있으면
+    // 예전처럼 읽히는 데까지 넣어 보여 준다.
+    loadWidgetData({ state, dispatch, commit }, { isBroadcast } = {}) {
       const key = state.uniqueId.uniqueId
+      if (!isKeyValid(key)) return Promise.resolve("invalidKey")
 
-      database
-        .ref(`${key}/d_day_widget`)
-        .once("value")
+      const reading = database.ref(`${key}/d_day_widget`).once("value")
+
+      commit("UPDATE_WORKING", "load")
+
+      return (isBroadcast ? reading : withTimeLimit(reading))
         .then(snapshot => {
-          var newData = snapshot.val()
-          dispatch("exams/resetExams", newData.exams || {})
-          dispatch("onOffSwitches/resetOnOffSwitches", newData.onOffSwitches)
-          dispatch("styles/resetStyles", newData.styles)
-          dispatch("formats/resetFormats", newData.formats)
-          dispatch("animations/resetAnimations", newData.animations)
-          loadedKey = key
+          const newData = snapshot.val()
+
+          if (newData === null) return "noWidget"
+
+          const exams = readExams(newData.exams)
+          const isWhole = isReadable(newData)
+          // 손상된 위젯은 방송 화면에 보였더라도 그 위에 저장하지 못하게 한다.
+          if (!isWhole && loadedKey === key) loadedKey = null
+          if (!isWhole && !(isBroadcast && exams.examsData)) return "damaged"
 
           try {
-            if (localStorage["requireReloadWhenLoading"] === "yes") {
-              location.reload()
-            }
+            dispatch("exams/resetExams", exams)
+            dispatch("onOffSwitches/resetOnOffSwitches", newData.onOffSwitches)
+            dispatch("styles/resetStyles", newData.styles)
+            dispatch("formats/resetFormats", newData.formats)
+            dispatch("animations/resetAnimations", newData.animations)
           } catch (error) {
-            // alert(error)
+            if (isWhole) throw error
           }
+          if (isWhole) loadedKey = key
+
+          return "loaded"
         })
         .catch(error => {
-          alert(`입력된/저장된 키 값과 일치하는 데이터가 없습니다!
-키 값을 잘못 붙여넣었는지 확인해주세요. (띄어쓰기 등)
-${state.uniqueId.uniqueId}
-${error}`)
-
           console.log(`store/loadWidgetData [ERROR]
-          ${error}`)
+          ${error.code} ${error}`)
+
+          return error.code === "TIME_LIMIT" ? "offlineLoad" : "refused"
+        })
+        .then(result => {
+          commit("UPDATE_WORKING", null)
+          return result
         })
     },
   },
@@ -143,80 +233,34 @@ ${error}`)
       return result
     },
 
+    // 켜 둔 상자를 모두 담는 크기와, 왼쪽이나 위로 나가 잘리는 상자
     getWidgetSize: state => {
-      let result = {}
+      const { useDDWDDayPart, useDDWTimerPart } = state.onOffSwitches
+      const boxes = []
 
-      if (state.onOffSwitches.useDDWDDayPart) {
-        let width = Number(state.styles.styleDDWDDayPart.width.split("px")[0])
-        let left = Number(state.styles.styleDDWDDayPart.left.split("px")[0])
-
-        width += Number(
-          state.styles.styleDDWDDayPart["border-left-width"].split("px")[0],
-        )
-        width += Number(
-          state.styles.styleDDWDDayPart["border-right-width"].split("px")[0],
-        )
-        left >= 0 ? (left = `+${left}`) : (left = `${left}`)[0]
-
-        //
-
-        let height = Number(state.styles.styleDDWDDayPart.height.split("px")[0])
-        let bottom = Number(state.styles.styleDDWDDayPart.bottom.split("px")[0])
-
-        height += Number(
-          state.styles.styleDDWDDayPart["border-bottom-width"].split("px")[0],
-        )
-        height += Number(
-          state.styles.styleDDWDDayPart["border-right-width"].split("px")[0],
-        )
-        bottom >= 0 ? (bottom = `+${bottom}`) : (bottom = `${bottom}`)[0]
-
-        //
-
-        result["ddw"] = {
-          width: `${width} (${left}) px`,
-          height: `${height} (${bottom}) px`,
-        }
+      if (useDDWDDayPart) {
+        boxes.push({ name: "D-day", ...getBox(state, "styleDDWDDayPart", 0) })
+      }
+      if (useDDWTimerPart) {
+        const top = useDDWDDayPart ? boxes[0].height : 0
+        boxes.push({
+          name: "타이머",
+          ...getBox(state, "styleDDWTimerPart", top),
+        })
       }
 
-      if (state.onOffSwitches.useDDWTimerPart) {
-        let width = Number(state.styles.styleDDWTimerPart.width.split("px")[0])
-        let left = Number(state.styles.styleDDWTimerPart.left.split("px")[0])
-
-        width += Number(
-          state.styles.styleDDWTimerPart["border-left-width"].split("px")[0],
-        )
-        width += Number(
-          state.styles.styleDDWTimerPart["border-right-width"].split("px")[0],
-        )
-        left >= 0 ? (left = `+${left}`) : (left = `${left}`)[0]
-
-        //
-
-        let height = Number(
-          state.styles.styleDDWTimerPart.height.split("px")[0],
-        )
-        let bottom = Number(
-          state.styles.styleDDWTimerPart.bottom.split("px")[0],
-        )
-
-        height += Number(
-          state.styles.styleDDWTimerPart["border-bottom-width"].split("px")[0],
-        )
-        height += Number(
-          state.styles.styleDDWTimerPart["border-right-width"].split("px")[0],
-        )
-        bottom >= 0 ? (bottom = `+${bottom}`) : (bottom = `${bottom}`)[0]
-
-        //
-
-        result["timer"] = {
-          width: `${width} (${left}) px`,
-          height: `${height} (${bottom}) px`,
-        }
+      return {
+        width: Math.ceil(Math.max(0, ...boxes.map(box => box.right))),
+        height: Math.ceil(Math.max(0, ...boxes.map(box => box.bottom))),
+        cuts: [
+          ...boxes
+            .filter(box => box.left < 0)
+            .map(({ name }) => ({ name, side: "왼쪽", field: "수평 위치" })),
+          ...boxes
+            .filter(box => box.top < 0)
+            .map(({ name }) => ({ name, side: "위쪽", field: "수직 위치" })),
+        ],
       }
-
-      return result
     },
   },
 })

@@ -12,6 +12,14 @@
       무료입니다!
       <br />
       <br />
+      <a
+        href="https://www.youtube.com/watch?v=zoktT8kOy_A"
+        target="_blank"
+        rel="noopener"
+        >[📺] 처음이신가요? 영상으로 사용법 보기 (약 6분)</a
+      >
+      <br />
+      <br />
       <br />ex) ManyCam
       <br />
       <img
@@ -39,27 +47,47 @@
 
     <br />
 
-    <button class="how-to-btn" @click="wantFeedback = !wantFeedback">
-      피드백/건의하기
-    </button>
+    <h2>만든 사람 / 연락처</h2>
 
-    <div class="how-to-feedback" v-if="wantFeedback">
-      <h2>
-        앱 개발자 잉혁킹이 현재 편입학 공부중입니다!<br />
-        2020년 2월 이전까지는 임시로 보류하겠습니다.<br />
-      </h2>
+    <p>
+      안녕하세요, 잉혁킹입니다.
+      <br />
+      <br />
+      2019년에 혼자 만든 도구인데, 아직 쓰시는 분들이 있다는 걸 최근에야
+      알았습니다. 그래서 다시 손보고 있습니다.
+      <br />
+      <br />
+      쓰다가 안 되는 게 있거나 필요한 게 있으면 메일 주세요. 읽어보고, 고칠 수
+      있는 건 고치겠습니다.
+    </p>
 
-      <ul>
-        <li>
-          <a
-            href="https://www.youtube.com/channel/UCYPWzViA-uq9sBop7ssYaEg?sub_confirmation=1"
-            >[📺] YouTube: 잉혁킹</a
-          >
-          <br />
-        </li>
-        <li>[📠] Hyeogikarp@gmail.com</li>
-      </ul>
-    </div>
+    <ul>
+      <li>
+        <a href="mailto:hyeogikarp@gmail.com">[📧] hyeogikarp@gmail.com</a>
+      </li>
+    </ul>
+
+    <p>
+      요즘은 직장에서 프로젝트 매니저 겸 리드 개발자로 일하고 있습니다. 직장
+      밖에서는 제 회사인 <b>이루리(iruri)</b>를 운영하며 제품을 만들고 있습니다.
+      <br />
+      <br />
+      이루리에 공부용 제품은 아직 없습니다. 지금은 성경 타자연습 '타닥 바이블'을
+      가입 없이 바로 써볼 수 있습니다.
+    </p>
+
+    <ul>
+      <li>
+        <a href="https://iruri.today" target="_blank" rel="noopener"
+          >[🌱] 이루리에서 만드는 것들 보기</a
+        >
+      </li>
+      <li>
+        <a href="https://www.youtube.com/@ihk_rpg" target="_blank" rel="noopener"
+          >[📺] YouTube: 잉혁킹 키우기 RPG</a
+        >
+      </li>
+    </ul>
 
     <br />
     <br />
@@ -69,27 +97,19 @@
     </button>
 
     <div class="how-to-contribute" v-if="wantContribute">
-      <h2>
-        앱 개발자 잉혁킹이 현재 편입학 공부중입니다!<br />
-        2020년 2월 이전까지는 임시로 보류하겠습니다.<br />
-      </h2>
-
       <p>
         공부방송 도우미는 Vue / Vue Router / VueX 를 활용하여 만들어졌습니다.
-        <br />초보 개발자 혼자서 만든 앱이기에 아직 부족한 점이 많습니다.
         <br />
-        <br />DB를 제외한 모든 소스가 GitHub에 공개되어 있으므로, 아래의 To Do
-        List와 소스 파일에서 개선 및 추가할 점이 보이시면 언제든지 말씀해주세요!
+        <br />DB를 제외한 모든 소스가 GitHub에 공개되어 있으므로, 개선하거나 추가할
+        점이 보이시면 언제든지 말씀해주세요!
       </p>
 
       <ul>
         <li>
-          <a href="https://trello.com/b/bQBvL7Zj/project-gongbanghelper-v001"
-            >[📌] Trello : To Do List</a
-          >
-        </li>
-        <li>
-          <a href="https://github.com/JUD210/gongbang-helper"
+          <a
+            href="https://github.com/JUD210/gongbang-helper"
+            target="_blank"
+            rel="noopener"
             >[👨‍💻] GitHub : 소스 파일 (DB 제외)</a
           >
         </li>
@@ -101,12 +121,14 @@
         <li>
           <a
             href="https://www.youtube.com/channel/UC5F_d3cnqsl_6syKejWVWxw?sub_confirmation=1"
+            target="_blank"
+            rel="noopener"
           >
             내 옆자리 남자 The man sitting next to me
           </a>
         </li>
         <li>
-          <a href="https://github.com/steelbear">
+          <a href="https://github.com/steelbear" target="_blank" rel="noopener">
             Alan Choi (steelbear)
           </a>
         </li>
@@ -121,14 +143,12 @@ export default {
   data() {
     return {
       wantContribute: false,
-      wantFeedback: false,
     }
   },
 }
 </script>
 
 <style scoped>
-.how-to-feedback,
 .how-to-contribute {
   border-style: solid;
   border-width: 1px;

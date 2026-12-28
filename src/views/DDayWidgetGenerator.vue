@@ -67,14 +67,6 @@
         </div>
       </div>
 
-      <p v-if="useDDWDDayPart" class="status">
-        {{
-          `${getWidgetSize["ddw"]["width"]}&nbsp; | &nbsp;${
-            getWidgetSize["ddw"]["height"]
-          }`
-        }}
-      </p>
-
       <div class="switch-main">
         <input
           type="checkbox"
@@ -104,13 +96,18 @@
         </div>
       </div>
 
-      <p v-if="useDDWTimerPart" class="status">
-        {{
-          `${getWidgetSize["timer"]["width"]}&nbsp; | &nbsp;${
-            getWidgetSize["timer"]["height"]
-          }`
-        }}
-      </p>
+      <div v-if="useDDWDDayPart || useDDWTimerPart" class="status">
+        넣을 크기 (px)
+        <b>가로 {{ getWidgetSize.width }}, 세로 {{ getWidgetSize.height }}</b>
+      </div>
+
+      <div v-if="getWidgetSize.cuts.length" class="status status--cut">
+        <b>위젯이 잘립니다</b>
+        <p v-for="cut in getWidgetSize.cuts" :key="cut.name + cut.side">
+          {{ cut.name }} {{ cut.side }}이 화면 밖에 있습니다. 스타일의
+          "{{ cut.name }} 배경"에서 "{{ cut.field }}"를 고치세요.
+        </p>
+      </div>
     </div>
 
     <div
@@ -170,9 +167,6 @@ import DDayWidget from "@/components/d_day_widget/output/DDayWidget.vue"
 
 import { mapState, mapActions, mapGetters } from "vuex"
 
-import firebase from "firebase/app"
-import "firebase/database"
-
 export default {
   name: "app",
 
@@ -194,8 +188,9 @@ export default {
 
   data() {
     return {
-      showPreview: true,
-      showSwitches: true,
+      // 이보다 좁으면 두 판이 가운데의 입력칸을 가리므로 접어 둔 채 시작한다.
+      showPreview: window.innerWidth >= 1120,
+      showSwitches: window.innerWidth >= 1120,
     }
   },
   computed: {
@@ -241,18 +236,19 @@ export default {
   },
 
   mounted() {
-    if (localStorage["uniqueId"] !== undefined) {
-      firebase
-        .database()
-        .ref(`${localStorage["uniqueId"]}/d_day_widget`)
-        .once("value")
-        .then(snapshot => {
-          if (snapshot.val() !== null) {
-            localStorage["requireReloadWhenLoading"] = "no"
-            this.loadWidgetData()
-          }
-        })
-    }
+    const key = this.uniqueId
+
+    this.loadWidgetData().then(result => {
+      if (result === "loaded") {
+        localStorage.removeItem("newUniqueId")
+        return
+      }
+      // 저장한 적 없는 사람에게는 알리지 않는다. 자동으로 만든 키 값은 20자다.
+      if (localStorage["newUniqueId"] === key) return
+      if (result === "noWidget" && key.length === 20) return
+
+      this.$store.commit("UPDATE_NOTICE", { name: result, action: "autoLoad" })
+    })
   },
 }
 </script>

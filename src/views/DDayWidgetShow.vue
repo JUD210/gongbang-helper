@@ -1,5 +1,6 @@
 <template>
-  <div>
+  <!-- 불러오기 전이나 불러오지 못했을 때는 빈 화면으로 둔다. -->
+  <div v-show="isLoaded">
     <DDayWidget></DDayWidget>
   </div>
 </template>
@@ -20,6 +21,12 @@ export default {
     DDayWidget,
   },
 
+  data() {
+    return {
+      isLoaded: false,
+    }
+  },
+
   methods: {
     ...mapActions(["loadWidgetData"]),
   },
@@ -31,7 +38,9 @@ export default {
       "uniqueId/updateUniqueId",
       p.slice(p.indexOf("/ddw/") + 5),
     )
-    this.loadWidgetData()
+    this.loadWidgetData({ isBroadcast: true }).then(result => {
+      this.isLoaded = result === "loaded"
+    })
   },
 }
 </script>

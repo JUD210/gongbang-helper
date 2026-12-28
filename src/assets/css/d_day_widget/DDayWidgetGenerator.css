@@ -84,6 +84,22 @@
   border: 0px;
   border-bottom: 1px;
   border-style: dotted;
+  padding: 5px;
+}
+
+.switchesContainer>.status b {
+  display: block;
+  font-size: 18px;
+}
+
+.switchesContainer>.status--cut {
+  text-align: left;
+  color: black;
+  background-color: rgb(255, 214, 102);
+}
+
+.status--cut p {
+  margin: 5px 0 0;
 }
 
 .switch-main {
