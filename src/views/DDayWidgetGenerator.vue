@@ -244,12 +244,10 @@ export default {
     if (localStorage["uniqueId"] !== undefined) {
       firebase
         .database()
-        .ref()
+        .ref(`${localStorage["uniqueId"]}/d_day_widget`)
         .once("value")
         .then(snapshot => {
-          var newData = snapshot.val()
-
-          if (newData[localStorage["uniqueId"]] !== undefined) {
+          if (snapshot.val() !== null) {
             localStorage["requireReloadWhenLoading"] = "no"
             this.loadWidgetData()
           }

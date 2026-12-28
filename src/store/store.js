@@ -23,6 +23,9 @@ Vue.use(Vuex)
 
 var database = firebase.database()
 
+// 저장된 내용을 불러온 키. 불러오지 않은 위젯을 기본값으로 덮어쓰지 않게 한다.
+var loadedKey = null
+
 export default new Vuex.Store({
   modules: {
     uniqueId,
@@ -37,18 +40,31 @@ export default new Vuex.Store({
 
   actions: {
     saveWidgetData({ state, getters }) {
-      database
-        .ref(`${state.uniqueId.uniqueId}/d_day_widget`)
-        .set(getters.getWidgetData)
-        .then(() => {
-          alert(`URL복사 및 데이터 저장 완료!
+      const key = state.uniqueId.uniqueId
+      const ref = database.ref(`${key}/d_day_widget`)
+
+      ref
+        .once("value")
+        .then(snapshot => {
+          if (snapshot.val() !== null && loadedKey !== key) {
+            alert(`저장하지 않았습니다.
+이 키에는 이미 저장된 위젯이 있습니다.
+불러오기 버튼으로 저장된 내용을 먼저 불러온 뒤 고쳐 주세요.`)
+            return
+          }
+
+          // DB 규칙은 saveVersion이 없는 옛 화면의 저장을 거절한다.
+          return ref.set({ ...getters.getWidgetData, saveVersion: 2 }).then(() => {
+            loadedKey = key
+            alert(`URL복사 및 데이터 저장 완료!
 Ctrl+V 로 웹 소스 URL에 붙여넣으시면 됩니다. 😃👍
 -------------------------------------
 ⚠️주의⚠️
 생성된 키 값을 공유하지 마세요! 
 저장된 데이터가 손상될 수도 있습니다!
 -------------------------------------
-키 값: ${state.uniqueId.uniqueId}`)
+키 값: ${key}`)
+          })
         })
         .catch(error => {
           alert(`오류 발생! 스크린샷과 함께 연락처로 문의해주세요. 
@@ -66,16 +82,19 @@ Ctrl+V 로 웹 소스 URL에 붙여넣으시면 됩니다. 😃👍
         return "error"
       }
 
+      const key = state.uniqueId.uniqueId
+
       database
-        .ref(`${state.uniqueId.uniqueId}/d_day_widget`)
+        .ref(`${key}/d_day_widget`)
         .once("value")
         .then(snapshot => {
           var newData = snapshot.val()
-          dispatch("exams/resetExams", newData.exams)
+          dispatch("exams/resetExams", newData.exams || {})
           dispatch("onOffSwitches/resetOnOffSwitches", newData.onOffSwitches)
           dispatch("styles/resetStyles", newData.styles)
           dispatch("formats/resetFormats", newData.formats)
           dispatch("animations/resetAnimations", newData.animations)
+          loadedKey = key
 
           try {
             if (localStorage["requireReloadWhenLoading"] === "yes") {
