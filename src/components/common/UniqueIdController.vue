@@ -9,7 +9,7 @@
       <button
         class="b-text-btn"
         :disabled="working !== null"
-        @click="UPDATE_NOTICE({ name: 'new', key: uniqueId })"
+        @click="UPDATE_NOTICE({ name: 'new' })"
       >
         새로운 위젯 생성
       </button>
@@ -23,11 +23,16 @@
         autocapitalize="none"
         autocomplete="off"
         spellcheck="false"
-        :value="uniqueId"
+        :value="shownKey"
+        :placeholder="isChecking ? '확인하는 중' : ''"
         :disabled="working !== null"
         @change="updateUniqueId"
       />
-      <CopyButton label="키 값 복사" :text="uniqueId"></CopyButton>
+      <CopyButton
+        label="키 값 복사"
+        :text="shownKey"
+        :disabled="!shownKey"
+      ></CopyButton>
       <button
         class="b-btn"
         :disabled="working !== null"
@@ -36,6 +41,12 @@
         {{ working === "load" ? "불러오는 중" : "불러오기" }}
       </button>
     </div>
+
+    <p v-if="missingKey && missingKey === uniqueId" class="b-key__missing">
+      이 키 값으로 저장된 위젯이 없습니다.
+      <!-- 휴대전화에서는 키 값 칸이 접혀 있어 함께 보여 준다. -->
+      <span class="b-phone-only">{{ missingKey }}</span>
+    </p>
 
     <NoticeBox
       @create="createUniqueId()"
@@ -49,6 +60,7 @@
 import CopyButton from "@/components/common/CopyButton.vue"
 import NoticeBox from "@/components/common/NoticeBox.vue"
 import copyText from "@/components/common/copyText"
+import getWidgetUrl from "@/components/common/getWidgetUrl"
 
 import { mapState, mapActions, mapMutations } from "vuex"
 
@@ -62,13 +74,18 @@ export default {
     return {
       // 휴대전화에서만 접혀 있다.
       isOpen: false,
+      // 처음 온 사람의 새 키 값이 저장된 적 없는지 알아보는 동안
+      isChecking: false,
     }
   },
   methods: {
     ...mapActions(["saveWidgetData", "loadWidgetData"]),
-    ...mapMutations(["UPDATE_NOTICE"]),
+    ...mapMutations(["UPDATE_NOTICE", "UPDATE_KEYS"]),
 
     reloadWithLoading() {
+      if (!this.shownKey) {
+        return this.UPDATE_NOTICE({ name: "emptyKey", action: "load" })
+      }
       this.UPDATE_NOTICE(null)
 
       this.loadWidgetData().then(result => {
@@ -77,6 +94,10 @@ export default {
           localStorage.removeItem("newUniqueId")
           location.reload()
         } else {
+          if (result === "noWidget") {
+            const { newKey, savedKey, uniqueId: missingKey } = this
+            this.UPDATE_KEYS({ newKey, savedKey, missingKey })
+          }
           this.UPDATE_NOTICE({ name: result, action: "load" })
         }
       })
@@ -85,12 +106,25 @@ export default {
       localStorage.removeItem("uniqueId")
       this.$store.dispatch("uniqueId/createUniqueId")
     },
+    // 다른 탭에서 이 새 위젯을 저장했으면 이제 새 키 값이 아니다.
+    checkOtherTab({ key, newValue }) {
+      if (key === "newUniqueId" && this.newKey && newValue !== this.newKey) {
+        this.UPDATE_KEYS({})
+      }
+    },
     updateUniqueId(event) {
-      this.$store.dispatch("uniqueId/updateUniqueId", event.target.value)
+      // 새 위젯의 빈 칸에 넣었던 키 값을 지우면 새 위젯의 키 값으로 돌아간다.
+      this.$store.dispatch(
+        "uniqueId/updateUniqueId",
+        event.target.value || this.newKey || "",
+      )
     },
 
     // 저장 버튼은 미리보기 옆(DDayWidgetGenerator.vue)에 있다.
     saveAndCopyUrl() {
+      if (!this.uniqueId) {
+        return this.UPDATE_NOTICE({ name: "emptyKey", action: "save" })
+      }
       this.UPDATE_NOTICE(null)
 
       this.saveWidgetData().then(result => {
@@ -98,22 +132,45 @@ export default {
 
         if (result === "saved") {
           localStorage.removeItem("newUniqueId")
+          this.UPDATE_KEYS({ savedKey: this.uniqueId })
           notice.key = this.uniqueId
-          notice.url = `https://jud210.github.io/gongbang-helper/#/ddw/${
-            this.uniqueId
-          }`
+          notice.url = getWidgetUrl(this.uniqueId)
           notice.isCopied = copyText(notice.url)
+        }
+        // 이미 저장된 키 값이거나 저장됐는지 모르면, 새 위젯이라고 단정하지 않고 키 값을 보여 준다.
+        else if (
+          ["offlineSave", "notLoaded", "damaged"].includes(result) &&
+          [this.newKey, this.missingKey].includes(this.uniqueId)
+        ) {
+          this.UPDATE_KEYS({ savedKey: this.savedKey })
         }
         this.UPDATE_NOTICE(notice)
       })
     },
   },
   computed: {
-    ...mapState(["working"]),
+    ...mapState(["working", "newKey", "savedKey", "missingKey"]),
     ...mapState("uniqueId", ["uniqueId"]),
+
+    // 칸에 보이는 키 값. 저장할 때 쓰는 것은 언제나 uniqueId다.
+    shownKey() {
+      return this.isChecking || this.uniqueId === this.newKey
+        ? ""
+        : this.uniqueId
+    },
+  },
+  watch: {
+    working(working) {
+      if (working === null) this.isChecking = false
+    },
   },
   created() {
     this.$store.dispatch("uniqueId/createUniqueId")
+    this.isChecking = localStorage["newUniqueId"] === this.uniqueId
+    window.addEventListener("storage", this.checkOtherTab)
+  },
+  beforeDestroy() {
+    window.removeEventListener("storage", this.checkOtherTab)
   },
 }
 </script>

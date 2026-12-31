@@ -27,6 +27,19 @@ const LABELS = {
   "fade-long-strong": "많이 흐려졌다 나타나기, 길게",
   "slide-fade": "흐리게 밀려오기",
   slide: "옆에서 밀려오기",
+
+  "Jeju Gothic": "제주고딕",
+  "Jeju Hallasan": "제주한라산",
+  "Jeju Myeongjo": "제주명조",
+  Hanna: "한나",
+  "Nanum Gothic": "나눔고딕",
+  "Nanum Gothic Coding": "나눔고딕코딩",
+  "Nanum Brush Script": "나눔손글씨 붓",
+  "Nanum Pen Script": "나눔손글씨 펜",
+  "Nanum Myeongjo": "나눔명조",
+  "KoPub Batang": "KoPub바탕",
+  "Noto Sans KR": "본고딕",
+  "sans-serif": "기본 고딕",
 }
 
 export default function label(value) {

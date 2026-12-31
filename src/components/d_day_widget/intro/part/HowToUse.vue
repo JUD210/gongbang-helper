@@ -1,88 +1,225 @@
 <template>
-  <div class="b-block" id="howto">
-    <h2>사용법</h2>
-    <p>
-      <a
-        class="b-link"
-        href="https://www.youtube.com/watch?v=zoktT8kOy_A"
-        target="_blank"
-        rel="noopener"
-        >[📺] 영상으로 사용법 보기 (약 6분)</a
-      >
-    </p>
-    <p>
-      2019년에 찍은 영상입니다. 지금은 위젯 만드는 화면의 배치가 다르고, ManyCam
-      화면은 버전에 따라 다를 수 있습니다.
-    </p>
-    <div class="b-two">
-      <div>
-        <h3>만들기</h3>
-        <ol>
-          <li>ON / OFF 설정</li>
-          <li>시험 정보 → 스타일 → 글자 형식 → 애니메이션 설정</li>
-          <li>"저장하고 주소 복사" 버튼 클릭 (URL 자동 복사)</li>
-        </ol>
+  <section class="b-sec" id="programs">
+    <div class="b-wrap">
+      <div class="b-sec__head">
+        <h2>방송 프로그램에 넣기</h2>
+        <div class="b-seg">
+          <button
+            v-for="name in ['OBS', 'XSplit', 'ManyCam']"
+            :key="name"
+            :class="{ 'is-on': program === name }"
+            @click="program = name"
+          >
+            {{ name }}
+          </button>
+        </div>
       </div>
-      <div>
-        <h3>저장한 위젯 고치기</h3>
-        <ol>
-          <li>
-            화면 위쪽의 "저장한 위젯 고치기"에서 "키 값" 칸에 위젯의 키 값을
-            넣습니다. 위젯 주소에서 /ddw/ 뒤에 있는 글자입니다.
-          </li>
-          <li>"불러오기"를 누릅니다.</li>
-          <li>내용을 고칩니다.</li>
-          <li>
-            "저장하고 주소 복사"를 누릅니다. 주소는 그대로이니, 방송
-            프로그램에서 웹 소스를 새로고침하면 고친 위젯이 나옵니다.
-          </li>
-        </ol>
-      </div>
-    </div>
-    <h3 id="programs">방송 프로그램에 넣기</h3>
-    <p>"넣을 크기"는 미리보기 바로 아래에 나옵니다.</p>
-    <div class="b-three">
-      <div>
-        <h4>OBS</h4>
-        <ol>
-          <li>"소스 목록"의 <b>+</b>를 누르고 "브라우저"를 새로 만듭니다.</li>
-          <li>"URL"에 복사한 주소를 붙여 넣습니다.</li>
-          <li>"너비"와 "높이"에 넣을 크기의 가로와 세로를 적습니다.</li>
-          <li>
-            "사용자 지정 CSS"에 처음 들어 있는 내용은 지우지 않습니다. 위젯
-            바깥을 투명하게 하는 내용입니다.
-          </li>
-          <li>"확인"을 누릅니다.</li>
-        </ol>
-        <p>
-          글자 그림자를 끄고 싶을 때만, "사용자 지정 CSS"에 처음 들어 있는 내용
-          아래에 이 한 줄을 더합니다.
-        </p>
-        <code class="b-code"
-          >.dDayWidget * { text-shadow: none !important; }</code
+
+      <div class="b-vals">
+        <div class="b-vals__main">
+          <span>위젯 주소</span>
+          <b v-if="savedKey" class="b-vals__url">{{
+            getWidgetUrl(savedKey)
+          }}</b>
+          <p v-else>저장하면 여기에 나옵니다</p>
+        </div>
+        <CopyButton
+          v-if="savedKey"
+          class="b-btn--main"
+          label="주소 복사"
+          :text="getWidgetUrl(savedKey)"
+        ></CopyButton>
+        <!-- 휴대전화에서는 같은 버튼이 화면 아래에 붙어 있다. -->
+        <button
+          v-else
+          class="b-btn b-btn--main b-vals__save"
+          :disabled="working !== null"
+          @click="$emit('save')"
         >
+          {{ working === "save" ? "저장 중" : "저장하고 주소 복사" }}
+        </button>
+        <div v-if="size.width">
+          <span>넣을 크기 (px)</span>
+          <b>가로 {{ size.width }}, 세로 {{ size.height }}</b>
+        </div>
       </div>
-      <div>
-        <h4>XSplit</h4>
-        <ol>
-          <li>"Add Source"에서 "Webpage"를 고릅니다.</li>
-          <li>"URL"에 복사한 주소를 붙여 넣고 "OK"를 누릅니다.</li>
-          <li>크기는 소스 설정의 "Layout" 탭에서 조절합니다.</li>
-        </ol>
+
+      <div v-if="program === 'OBS'" key="OBS" class="b-guide">
+        <GuideStep :no="1">
+          <div slot="picture" class="b-pic b-pic--dark">
+            <div class="b-pic__bar b-pic__bar--add">
+              소스 목록<em class="b-hit">+</em>
+            </div>
+            <div class="b-obs">
+              <div class="b-pic__bar">소스 추가</div>
+              <div class="b-obs__cols">
+                <ul>
+                  <li class="is-on">브라우저</li>
+                  <li>이미지</li>
+                  <li>장면</li>
+                </ul>
+                <div>
+                  브라우저
+                  <em class="b-hit">새로운 브라우저 추가하기</em>
+                </div>
+              </div>
+            </div>
+          </div>
+          "소스 목록"의 +에서 "브라우저"를 고르고 "새로운 브라우저 추가하기"
+          <template slot="note">
+            옛 OBS에서는 이름을 정하는 창이 나옵니다. 그대로 "확인"을 누르세요
+          </template>
+        </GuideStep>
+        <GuideStep :no="2">
+          <div slot="picture" class="b-pic b-pic--dark">
+            <div class="b-pic__bar">'브라우저' 속성</div>
+            <div class="b-pic__form">
+              <span>URL</span>
+              <em class="b-in">복사한 주소 붙여 넣기</em>
+              <span>너비</span>
+              <em class="b-in b-in--no">{{ size.width }}</em>
+              <span>높이</span>
+              <em class="b-in b-in--no">{{ size.height }}</em>
+              <span>사용자<br />지정 CSS</span>
+              <em class="b-in b-in--off">그대로 두기</em>
+            </div>
+            <div class="b-pic__btns"><em class="b-hit">확인</em></div>
+          </div>
+          복사한 주소와 크기를 넣고 "확인"
+          <template slot="note">
+            CSS 칸은 지우지 마세요. 지우면 위젯 바깥이 투명해지지 않습니다
+          </template>
+        </GuideStep>
+        <GuideStep :no="3">
+          <OnAirPicture slot="picture"></OnAirPicture>
+          방송에 나옵니다
+        </GuideStep>
       </div>
-      <div>
-        <h4>ManyCam (Windows)</h4>
-        <ol>
-          <li>큰 방송 화면을 오른쪽 클릭해 "Web source URL"을 고릅니다.</li>
-          <li>복사한 주소와 넣을 크기를 적습니다.</li>
-        </ol>
+
+      <div v-else-if="program === 'XSplit'" key="XSplit" class="b-guide">
+        <GuideStep :no="1">
+          <div slot="picture" class="b-pic b-pic--dark">
+            <ul class="b-menu b-menu--up">
+              <li>Text</li>
+              <li class="is-on">Webpage</li>
+              <li>Video file</li>
+            </ul>
+            <div class="b-pic__bar b-pic__bar--bottom">
+              <em class="b-hit">Add Source</em>
+            </div>
+          </div>
+          "Add Source"에서 "Webpage"
+        </GuideStep>
+        <GuideStep :no="2">
+          <div slot="picture" class="b-pic b-pic--dark">
+            <div class="b-pic__bar">Add Webpage URL</div>
+            <div class="b-pic__form b-pic__form--one">
+              <span>URL</span>
+              <em class="b-in">복사한 주소 붙여 넣기</em>
+            </div>
+            <div class="b-pic__btns">
+              <em class="b-hit">OK</em><em class="b-no">Cancel</em>
+            </div>
+          </div>
+          복사한 주소를 넣고 "OK"
+        </GuideStep>
+        <GuideStep :no="3">
+          <OnAirPicture slot="picture"></OnAirPicture>
+          방송에 나옵니다
+          <template slot="note">
+            크기는 소스 설정의 "Layout" 탭에서 맞춥니다
+          </template>
+        </GuideStep>
       </div>
+
+      <div v-else key="ManyCam" class="b-guide">
+        <GuideStep :no="1">
+          <div slot="picture" class="b-pic">
+            <DeskPicture></DeskPicture>
+            <ul class="b-menu b-menu--center">
+              <li>Color Source</li>
+              <li class="is-on">Web source URL</li>
+              <li>RTMP servers</li>
+            </ul>
+          </div>
+          큰 방송 화면을 오른쪽 클릭해
+          <span class="b-nowrap">"Web source URL"</span>
+          <template slot="note">
+            Windows에서만 됩니다
+          </template>
+        </GuideStep>
+        <GuideStep :no="2">
+          <div slot="picture" class="b-pic b-pic--light">
+            <div class="b-pic__form b-pic__form--one">
+              <span>Web source URL</span>
+              <em class="b-in">복사한 주소 붙여 넣기</em>
+              <div class="b-pic__pair">
+                <div>
+                  <span>Page width</span>
+                  <em class="b-in">{{ size.width }}</em>
+                </div>
+                <div>
+                  <span>Page height</span>
+                  <em class="b-in">{{ size.height }}</em>
+                </div>
+              </div>
+            </div>
+            <div class="b-pic__btns">
+              <em class="b-hit">OK</em><em class="b-no">Cancel</em>
+            </div>
+          </div>
+          복사한 주소와 크기를 넣고 "OK"
+        </GuideStep>
+        <GuideStep :no="3">
+          <OnAirPicture slot="picture"></OnAirPicture>
+          방송에 나옵니다
+        </GuideStep>
+      </div>
+
+      <details v-show="program === 'OBS'" class="b-more">
+        <summary>글자 그림자 끄기</summary>
+        <div>
+          <p>
+            OBS의 "사용자 지정 CSS"에서, 처음 들어 있는 내용 아래에 붙여
+            넣으세요.
+          </p>
+          <code>{{ noShadow }}</code>
+          <CopyButton label="복사" :text="noShadow"></CopyButton>
+        </div>
+      </details>
     </div>
-  </div>
+  </section>
 </template>
 
 <script>
+import CopyButton from "@/components/common/CopyButton.vue"
+import getWidgetUrl from "@/components/common/getWidgetUrl"
+import DeskPicture from "@/components/d_day_widget/intro/part/DeskPicture.vue"
+import GuideStep from "@/components/d_day_widget/intro/part/GuideStep.vue"
+import OnAirPicture from "@/components/d_day_widget/intro/part/OnAirPicture.vue"
+
+import { mapState, mapGetters } from "vuex"
+
 export default {
   name: "HowToUse",
+  components: {
+    CopyButton,
+    DeskPicture,
+    GuideStep,
+    OnAirPicture,
+  },
+  data() {
+    return {
+      program: "OBS",
+      noShadow: ".dDayWidget * { text-shadow: none !important; }",
+    }
+  },
+  methods: {
+    getWidgetUrl,
+  },
+  computed: {
+    ...mapState(["working", "savedKey"]),
+    ...mapGetters({ size: "getWidgetSize" }),
+  },
 }
 </script>

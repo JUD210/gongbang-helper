@@ -29,7 +29,15 @@
         줍니다.
       </span>
 
-      <div v-if="overflow" class="b-cut">
+      <button
+        v-if="isShort && noteTitle"
+        class="b-cut b-cut--fold"
+        @click="isNoteOpen = !isNoteOpen"
+      >
+        <b>{{ noteTitle }}</b> {{ isNoteOpen ? "접기 ▲" : "고치기 ▼" }}
+      </button>
+
+      <div v-if="overflow && isNoteShown" class="b-cut">
         <b>글자가 상자를 넘습니다</b>
         <p>넘는 시험: {{ overflow.where }}</p>
         <button v-if="overflow.fitSize" class="b-btn" @click="fitTitle">
@@ -42,14 +50,14 @@
         </p>
       </div>
 
-      <p v-if="overflow && cuts.length" class="b-cut">
+      <p v-if="overflow && cuts.length && isNoteShown" class="b-cut">
         <b>위젯이 잘립니다</b>:
         {{
           cuts.map(cut => `"${cut.name} 배경"의 "${cut.field}"`).join(", ")
         }}를 고치세요.
       </p>
 
-      <div v-if="!overflow && cuts.length" class="b-cut">
+      <div v-if="!overflow && cuts.length && isNoteShown" class="b-cut">
         <b>위젯이 잘립니다</b>
         <p v-for="cut in cuts" :key="cut.name + cut.side">
           {{ cut.name }} {{ cut.side }}이 화면 밖에 있습니다. 스타일의
@@ -120,7 +128,24 @@ export default {
       scale: 1,
       // 글자가 상자를 넘으면 { where: 넘는 시험, fitSize: 들어가는 제목 글자 크기 또는 null }
       overflow: null,
+      // 작은 휴대전화에서는 안내가 고칠 칸을 가리지 않게 한 줄로 접어 둔다.
+      isShort: false,
+      isNoteOpen: false,
     }
+  },
+
+  watch: {
+    // 안내가 사라지면 다음 안내는 다시 한 줄로 시작한다.
+    noteTitle(title) {
+      if (!title) this.isNoteOpen = false
+      // 휴대전화에서 안내가 나와 밀려난, 적고 있던 칸을 다시 보이게 한다.
+      else if (window.innerWidth <= 760) {
+        this.$nextTick(() => {
+          const field = document.querySelector(".b-form input:focus")
+          if (field) field.scrollIntoView({ block: "nearest" })
+        })
+      }
+    },
   },
 
   computed: {
@@ -131,6 +156,17 @@ export default {
 
     cuts() {
       return this.getWidgetSize.cuts
+    },
+    noteTitle() {
+      return [
+        this.overflow && "글자가 넘칩니다",
+        this.cuts.length && "위젯이 잘립니다",
+      ]
+        .filter(Boolean)
+        .join(", ")
+    },
+    isNoteShown() {
+      return !this.isShort || this.isNoteOpen
     },
     percent() {
       return Math.round(this.scale * 100)
@@ -181,6 +217,8 @@ export default {
 
     // 넓은 화면에서는 판의 폭까지 키우되, 저장 버튼이 화면 밖으로 밀리지 않는 높이로 멈춘다.
     resize() {
+      this.isShort = window.innerWidth <= 760 && window.innerHeight < 750
+
       const { width, height } = this.getWidgetSize
       const { stage } = this.$refs
       if (!width || !height || !stage) return (this.scale = 1)
@@ -189,13 +227,10 @@ export default {
       const hasBothNotes = Boolean(overflow && cuts.length)
 
       if (window.innerWidth <= 760) {
-        // 낮은 화면에서 안내가 둘이면 고칠 칸이 남게 미리보기를 줄인다.
-        const room = hasBothNotes && window.innerHeight < 750 ? 120 : 200
-
         this.scale = Math.min(
           1,
           (stage.clientWidth - 106) / width,
-          room / height,
+          (this.isShort ? 120 : 200) / height,
         )
         return
       }

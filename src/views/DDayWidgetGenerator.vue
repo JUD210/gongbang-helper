@@ -9,13 +9,6 @@
           <span class="b-nowrap"><b>캠</b> 또는 <b>방송 프로그램</b></span
           >의 <b>화면</b>에 띄우는 위젯입니다.
         </p>
-        <a
-          class="b-link"
-          href="https://www.youtube.com/watch?v=zoktT8kOy_A"
-          target="_blank"
-          rel="noopener"
-          >[📺] 처음이신가요? 영상으로 사용법 보기 (약 6분)</a
-        >
       </div>
 
       <UniqueIdController ref="controller"></UniqueIdController>
@@ -36,7 +29,7 @@
       <aside class="b-side">
         <WidgetPreview ref="preview"></WidgetPreview>
         <OnOffSetting></OnOffSetting>
-        <div class="b-save">
+        <div class="b-save" :class="{ 'is-away': savedKey && isAtPrograms }">
           <button
             class="b-btn b-btn--main"
             :disabled="working !== null"
@@ -48,7 +41,7 @@
       </aside>
     </main>
 
-    <Introduction></Introduction>
+    <Introduction @save="$refs.controller.saveAndCopyUrl()"></Introduction>
   </div>
 </template>
 
@@ -70,7 +63,12 @@ import OnOffSetting from "@/components/d_day_widget/setting/OnOffSetting.vue"
 
 import WidgetPreview from "@/components/d_day_widget/output/WidgetPreview.vue"
 
+import { state as exams } from "@/store/modules/setting/exams"
+
 import { mapState, mapActions, mapGetters } from "vuex"
+
+const SECOND_EXAM = exams.examsData[1]
+const SECOND_EXAM_DATE = SECOND_EXAM && SECOND_EXAM.examDate
 
 export default {
   name: "app",
@@ -92,8 +90,15 @@ export default {
     WidgetPreview,
   },
 
+  data() {
+    return {
+      // "방송 프로그램에 넣기"를 보고 있는지
+      isAtPrograms: false,
+    }
+  },
+
   computed: {
-    ...mapState(["working"]),
+    ...mapState(["working", "savedKey"]),
     ...mapState("uniqueId", ["uniqueId"]),
     ...mapState("pageData", ["currentMainPage"]),
     ...mapGetters("pageData", ["getCurrentPage"]),
@@ -136,27 +141,70 @@ export default {
         }
       })
     },
+
+    // exams.js의 시작값은 빈 시험 두 칸이다. 그대로 저장하면 방송에 "Sample"이 번갈아 나오므로,
+    // 저장한 적 없는 새 위젯에서만 손대지 않은 둘째 칸을 뺀다.
+    startWithOneExam() {
+      const { examsData } = this.$store.state.exams
+
+      if (
+        examsData.length === 2 &&
+        examsData[1] === SECOND_EXAM &&
+        SECOND_EXAM.examTitle === null &&
+        SECOND_EXAM.examDate === SECOND_EXAM_DATE
+      ) {
+        this.$store.dispatch("exams/removeExam", 1)
+      }
+    },
+
+    checkPrograms() {
+      const { top, bottom } = document
+        .getElementById("programs")
+        .getBoundingClientRect()
+
+      this.isAtPrograms = top < window.innerHeight - 160 && bottom > 160
+    },
   },
 
   mounted() {
     const key = this.uniqueId
 
+    window.addEventListener("scroll", this.checkPrograms)
+    window.addEventListener("resize", this.checkPrograms)
+
+    // 방송 화면을 보고 뒤로 돌아온 것이면 앞의 확인이 남아 있다.
+    this.$store.commit("UPDATE_KEYS", {})
+
     this.loadWidgetData().then(result => {
       if (result === "loaded") {
         localStorage.removeItem("newUniqueId")
+        this.$store.commit("UPDATE_KEYS", { savedKey: key })
         return
       }
       // 저장한 적 없는 사람에게는 알리지 않는다. 자동으로 만든 키 값은 20자다.
       if (localStorage["newUniqueId"] === key) {
         if (result === "noWidget" && this.uniqueId === key) {
           this.startWithNanumGothic()
+          this.startWithOneExam()
+          this.$store.commit("UPDATE_KEYS", { newKey: key })
         }
         return
       }
-      if (result === "noWidget" && key.length === 20) return
+      if (result === "noWidget" && key.length === 20) {
+        this.$store.commit("UPDATE_KEYS", { missingKey: key })
+        return
+      }
 
-      this.$store.commit("UPDATE_NOTICE", { name: result, action: "autoLoad" })
+      this.$store.commit("UPDATE_NOTICE", {
+        name: key ? result : "emptyKey",
+        action: "autoLoad",
+      })
     })
+  },
+
+  beforeDestroy() {
+    window.removeEventListener("scroll", this.checkPrograms)
+    window.removeEventListener("resize", this.checkPrograms)
   },
 }
 </script>

@@ -101,6 +101,14 @@ export default new Vuex.Store({
     working: null,
     // NoticeBox.vue가 보여 줄 안내의 이름
     notice: null,
+
+    // 아래 셋은 만들기 화면에 보여 줄 때만 쓰고 저장하지 않는다.
+    // 저장한 적 없는 새 위젯이라고 확인한 키 값
+    newKey: null,
+    // 저장했거나 불러온 위젯의 키 값
+    savedKey: null,
+    // 불러와 보니 저장된 위젯이 없던 키 값
+    missingKey: null,
   },
 
   mutations: {
@@ -109,6 +117,11 @@ export default new Vuex.Store({
     },
     UPDATE_NOTICE(state, notice) {
       state.notice = notice
+    },
+    UPDATE_KEYS(state, { newKey = null, savedKey = null, missingKey = null }) {
+      state.newKey = newKey
+      state.savedKey = savedKey
+      state.missingKey = missingKey
     },
   },
 

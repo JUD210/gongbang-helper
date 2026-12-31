@@ -18,11 +18,11 @@
             @change="updateStyle($event, field.attr)"
           >
             <option v-for="font in liveFonts" :value="font" :key="font">{{
-              font
+              label(font)
             }}</option>
             <optgroup label="지금 받아지지 않는 글꼴">
               <option v-for="font in lostFonts" :value="font" :key="font">{{
-                font
+                label(font)
               }}</option>
             </optgroup>
           </select>
@@ -60,8 +60,8 @@
         </label>
 
         <p v-if="group.name === '글자' && isFontLost" class="b-hint">
-          {{ getStyleAttr(styleFor, "font-family") }} 글꼴은 지금 받아지지 않아
-          다른 글꼴로 보입니다. 바꾸지 않으면 그대로 저장됩니다.
+          {{ label(getStyleAttr(styleFor, "font-family")) }} 글꼴은 지금
+          받아지지 않아 다른 글꼴로 보입니다. 바꾸지 않으면 그대로 저장됩니다.
         </p>
 
         <div
