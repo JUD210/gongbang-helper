@@ -142,7 +142,12 @@ export default {
           ["offlineSave", "notLoaded", "damaged"].includes(result) &&
           [this.newKey, this.missingKey].includes(this.uniqueId)
         ) {
-          this.UPDATE_KEYS({ savedKey: this.savedKey })
+          // 넣었던 없는 키 값의 일이면, 칸을 비워 새 위젯으로 돌아갈 수 있게 새 키 값은 남긴다.
+          const { savedKey, newKey, uniqueId } = this
+          this.UPDATE_KEYS({
+            savedKey,
+            newKey: newKey === uniqueId ? null : newKey,
+          })
         }
         this.UPDATE_NOTICE(notice)
       })

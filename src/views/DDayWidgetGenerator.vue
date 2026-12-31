@@ -92,7 +92,7 @@ export default {
 
   data() {
     return {
-      // "방송 프로그램에 넣기"를 보고 있는지
+      // 고치는 칸은 화면에서 벗어나고 "방송 프로그램에 넣기"를 보고 있는지
       isAtPrograms: false,
     }
   },
@@ -119,6 +119,7 @@ export default {
         if ((isNarrow && isNewTab) || window.pageYOffset > top) {
           window.scrollTo(0, top)
         }
+        this.checkPrograms()
       })
     },
   },
@@ -162,7 +163,18 @@ export default {
         .getElementById("programs")
         .getBoundingClientRect()
 
-      this.isAtPrograms = top < window.innerHeight - 160 && bottom > 160
+      // 좁은 화면에서 위에 붙은 미리보기에 가려진 칸은 보이지 않는 것이다.
+      const cover = this.$refs.preview.$el.getBoundingClientRect().bottom
+      const isEditing = [...this.$el.querySelectorAll(".b-form, .b-onoff")]
+        .map(fields => fields.getBoundingClientRect())
+        .some(
+          fields =>
+            fields.bottom > Math.max(0, cover) &&
+            fields.top < window.innerHeight,
+        )
+
+      this.isAtPrograms =
+        !isEditing && top < window.innerHeight - 160 && bottom > 160
     },
   },
 
@@ -171,6 +183,13 @@ export default {
 
     window.addEventListener("scroll", this.checkPrograms)
     window.addEventListener("resize", this.checkPrograms)
+    // 접고 펼치거나 안내가 나오면 스크롤하지 않아도 칸의 자리가 달라진다.
+    if (window.ResizeObserver) {
+      this.sizes = new window.ResizeObserver(this.checkPrograms)
+      this.$el
+        .querySelectorAll(".b-lead, .b-show, .b-form, .b-onoff")
+        .forEach(part => this.sizes.observe(part))
+    }
 
     // 방송 화면을 보고 뒤로 돌아온 것이면 앞의 확인이 남아 있다.
     this.$store.commit("UPDATE_KEYS", {})
@@ -205,6 +224,7 @@ export default {
   beforeDestroy() {
     window.removeEventListener("scroll", this.checkPrograms)
     window.removeEventListener("resize", this.checkPrograms)
+    if (this.sizes) this.sizes.disconnect()
   },
 }
 </script>
